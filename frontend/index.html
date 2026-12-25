@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SaveFlow — Video & Audio Downloader</title>
+<style>
+:root{--bg:#09090b;--card:#111114;--border:rgba(255,255,255,.08);--text:#fafafa;--muted:#a1a1aa;--ok:#10b981;--err:#ef4444}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,"Segoe UI",Tahoma,sans-serif}
+header{position:sticky;top:0;background:rgba(9,9,11,.9);backdrop-filter:blur(8px);border-bottom:1px solid var(--border);padding:14px 20px;display:flex;gap:16px;align-items:center;flex-wrap:wrap;z-index:5}
+.logo{font-size:22px;font-weight:800;background:linear-gradient(90deg,#6366f1,#8b5cf6,#22d3ee);-webkit-background-clip:text;background-clip:text;color:transparent}
+header nav{display:flex;gap:14px;flex-wrap:wrap}header a{color:var(--muted);text-decoration:none;font-size:14px}
+.spacer{flex:1}button{cursor:pointer;border:1px solid var(--border);background:#1c1c21;color:var(--text);border-radius:10px;padding:9px 16px;font-size:14px}
+button.primary{background:linear-gradient(90deg,#6366f1,#8b5cf6);border:none;font-weight:700}
+main{max-width:920px;margin:0 auto;padding:36px 16px 80px}
+h1{font-size:clamp(28px,5vw,44px);text-align:center;margin:10px 0}
+.sub{text-align:center;color:var(--muted)}
+.pills{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:18px 0}
+.pill{border:1px solid var(--border);border-radius:999px;padding:5px 12px;font-size:13px;color:var(--muted)}
+.inputbar{display:flex;gap:8px;background:var(--card);border:1px solid var(--border);border-radius:16px;padding:8px;box-shadow:0 0 40px rgba(99,102,241,.25)}
+.inputbar input{flex:1;background:transparent;border:none;outline:none;color:var(--text);font-size:16px;padding:8px;min-width:0}
+.badge{display:none;align-self:center;background:#1e1b4b;color:#a5b4fc;border-radius:8px;padding:4px 10px;font-size:13px;white-space:nowrap}
+.card{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:18px;margin-top:22px}
+.hidden{display:none}
+.result-head{display:flex;gap:16px;flex-wrap:wrap}.result-head img{width:220px;max-width:100%;border-radius:12px}
+.tabs{display:flex;gap:8px;margin:16px 0;flex-wrap:wrap}.tabs button.active{background:linear-gradient(90deg,#6366f1,#8b5cf6);border:none}
+.fmt{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 12px;border:1px solid var(--border);border-radius:12px;margin-bottom:8px;flex-wrap:wrap}
+.mono{font-family:ui-monospace,monospace;color:var(--muted);font-size:13px}
+.nowm{background:rgba(16,185,129,.15);color:var(--ok);border-radius:6px;padding:2px 8px;font-size:12px}
+.studio{background:rgba(245,197,24,.15);color:#f5c518;border-radius:6px;padding:2px 8px;font-size:12px}
+progress{width:100%;height:14px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin-top:14px}
+.plat{border:1px solid var(--border);border-radius:12px;padding:12px;background:var(--card)}
+.plat b{display:block}.plat span{color:var(--muted);font-size:12px}
+footer{color:var(--muted);font-size:13px;text-align:center;padding:30px 16px;border-top:1px solid var(--border)}
+.err{color:var(--err)}label{font-size:14px;color:var(--muted)}
+input[type=text],select{background:#1c1c21;border:1px solid var(--border);color:var(--text);border-radius:8px;padding:7px}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:10px 0}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo">SaveFlow</div>
+  <nav><a href="#platforms" data-i="platforms">المنصات</a><a href="#batch" data-i="batch">تحميل جماعي</a><a href="#legal" data-i="legal">قانوني</a></nav>
+  <div class="spacer"></div>
+  <button id="historyBtn" data-i="history">السجل</button>
+  <button id="langBtn">English</button>
+</header>
+<main>
+  <h1 data-i="title">حمّل الفيديو والصوت من أي منصة</h1>
+  <p class="sub" data-i="subtitle">الصق الرابط، اختر الجودة، وحمّل — فيديو حتى 4K أو صوت MP3 بجودة 320kbps</p>
+  <div class="pills"><span class="pill">55+ <span data-i="platforms">المنصات</span></span><span class="pill">No Watermark</span><span class="pill">4K MP4</span><span class="pill">320kbps MP3</span><span class="pill">100% Free</span></div>
+  <div class="inputbar">
+    <input id="url" type="url" placeholder="https://..." autocomplete="off">
+    <span class="badge" id="platBadge"></span>
+    <button id="pasteBtn" data-i="paste">لصق</button>
+    <button id="goBtn" class="primary" data-i="analyze">تحليل</button>
+  </div>
+  <p id="msg"></p>
+
+  <section id="result" class="card hidden">
+    <div class="result-head">
+      <img id="thumb" alt="">
+      <div><h3 id="rtitle"></h3><p class="mono" id="rmeta"></p></div>
+    </div>
+    <div class="row">
+      <label><input type="checkbox" id="trimToggle"> <span data-i="trim">قصّ مقطع</span></label>
+      <span id="trimBox" class="hidden">
+        <input type="text" id="trimStart" placeholder="00:15" size="6"> →
+        <input type="text" id="trimEnd" placeholder="00:45" size="6">
+      </span>
+      <label><input type="checkbox" id="muteToggle"> <span data-i="mute">بدون صوت</span></label>
+    </div>
+    <div class="tabs">
+      <button data-tab="video" class="active" data-i="video">فيديو MP4</button>
+      <button data-tab="audio" data-i="audio">صوت</button>
+      <button data-tab="subs" data-i="subs">الترجمة والصورة</button>
+    </div>
+    <div id="tabVideo"></div>
+    <div id="tabAudio" class="hidden"></div>
+    <div id="tabSubs" class="hidden"></div>
+    <div id="progressBox" class="hidden">
+      <p id="stage" class="mono"></p><progress id="bar" max="100" value="0"></progress>
+      <p><a id="dlLink" class="hidden" href="#" download><button class="primary" data-i="download">تحميل الملف</button></a></p>
+    </div>
+  </section>
+
+  <section id="batch" class="card">
+    <h3 data-i="batch">تحميل جماعي</h3>
+    <textarea id="batchUrls" rows="4" style="width:100%;background:#1c1c21;color:var(--text);border:1px solid var(--border);border-radius:10px" placeholder="URL per line (max 10)"></textarea>
+    <div class="row">
+      <select id="batchPreset"><option value="best_mp4">Best MP4</option><option value="1080p">1080p</option><option value="720p">720p</option><option value="mp3_320">MP3 320</option><option value="mp3_192">MP3 192</option></select>
+      <button id="batchBtn" class="primary" data-i="start">ابدأ</button>
+    </div>
+    <div id="batchOut" class="mono"></div>
+  </section>
+
+  <section id="platforms"><h2 data-i="platforms">المنصات</h2>
+    <input type="text" id="platSearch" placeholder="Search..." style="width:100%">
+    <div class="grid" id="platGrid"></div>
+  </section>
+
+  <section id="historyBox" class="card hidden"><h3 data-i="history">السجل</h3><div id="historyList"></div>
+  <button id="clearHistory" data-i="clear">مسح الكل</button></section>
+</main>
+<footer id="legal">
+  <p data-i="disclaimer">أنت مسؤول وحدك عن التأكد من أن لديك الحق أو الإذن لتحميل المحتوى. المحتوى المحمي بـ DRM مرفوض. الملفات مؤقتة وتُحذف تلقائياً.</p>
+  <p>SaveFlow — Terms · Privacy · DMCA</p>
+</footer>
+<script>
+const I={ar:{platforms:"المنصات",batch:"تحميل جماعي",legal:"قانوني",history:"السجل",title:"حمّل الفيديو والصوت من أي منصة",subtitle:"الصق الرابط، اختر الجودة، وحمّل — فيديو حتى 4K أو صوت MP3 بجودة 320kbps",paste:"لصق",analyze:"تحليل",trim:"قصّ مقطع",mute:"بدون صوت",video:"فيديو MP4",audio:"صوت",subs:"الترجمة والصورة",download:"تحميل الملف",start:"ابدأ",clear:"مسح الكل",disclaimer:"أنت مسؤول وحدك عن التأكد من أن لديك الحق أو الإذن لتحميل المحتوى. المحتوى المحمي بـ DRM مرفوض. الملفات مؤقتة وتُحذف تلقائياً."},
+en:{platforms:"Platforms",batch:"Batch",legal:"Legal",history:"History",title:"Download video & audio from any platform",subtitle:"Paste a link, pick quality, download — up to 4K video or 320kbps MP3",paste:"Paste",analyze:"Analyze",trim:"Trim clip",mute:"Mute",video:"Video MP4",audio:"Audio",subs:"Subtitles & thumbnail",download:"Download file",start:"Start",clear:"Clear all",disclaimer:"You are solely responsible for ensuring you have the right or permission to download content. DRM-protected content is rejected. Files are temporary and auto-deleted."}};
+let lang=localStorage.getItem("sf_lang")||"ar", current=null, platforms=[];
+const $=id=>document.getElementById(id);
+function applyLang(){document.documentElement.lang=lang;document.documentElement.dir=lang==="ar"?"rtl":"ltr";
+ document.querySelectorAll("[data-i]").forEach(e=>e.textContent=I[lang][e.dataset.i]||e.textContent);
+ $("langBtn").textContent=lang==="ar"?"English":"العربية";localStorage.setItem("sf_lang",lang);}
+$("langBtn").onclick=()=>{lang=lang==="ar"?"en":"ar";applyLang();};
+function fmtSize(b){if(!b)return"";const u=["B","KB","MB","GB"];let i=0;while(b>1024&&i<3){b/=1024;i++}return b.toFixed(1)+" "+u[i];}
+function fmtDur(s){if(!s)return"";s=Math.round(s);return Math.floor(s/60)+":"+String(s%60).padStart(2,"0");}
+function detect(u){try{const h=new URL(u).hostname.replace(/^www\./,"");
+ const p=platforms.find(p=>p.domains.some(d=>h===d||h.endsWith("."+d)));
+ $("platBadge").style.display=p?"block":"none";if(p)$("platBadge").textContent=p.name;}catch(e){$("platBadge").style.display="none";}}
+$("url").addEventListener("input",e=>detect(e.target.value.trim()));
+document.addEventListener("paste",e=>{if(document.activeElement!==$("url")){const t=(e.clipboardData||{}).getData?.("text");if(t&&/^https?:\/\//.test(t.trim())){$("url").value=t.trim();detect(t.trim());}}});
+$("pasteBtn").onclick=async()=>{try{const t=await navigator.clipboard.readText();$("url").value=t.trim();detect(t.trim());}catch(e){$("url").focus();}};
+async function api(path,body){const r=await fetch(path,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});
+ const d=await r.json();if(!r.ok)throw new Error((d.detail&&d.detail.error_message)||"Error");return d;}
+$("goBtn").onclick=async()=>{const url=$("url").value.trim();if(!url)return;
+ $("msg").textContent="...";$("msg").className="";
+ try{current=await api("/api/v1/extract",{url});$("msg").textContent="";render(current);saveHistory(current);}
+ catch(e){$("msg").textContent=e.message;$("msg").className="err";}};
+function render(d){$("result").classList.remove("hidden");$("thumb").src=d.thumbnail||"";
+ $("rtitle").textContent=d.title||"";$("rmeta").textContent=[d.platform,d.uploader,fmtDur(d.duration)].filter(Boolean).join(" · ");
+ $("tabVideo").innerHTML=(d.video_formats||[]).map(f=>`<div class="fmt"><span><b>${f.label}</b> <span class="mono">${(f.ext||"").toUpperCase()} ${fmtSize(f.filesize)}</span> ${f.watermark_free?'<span class="nowm">No Watermark</span>':""}</span><button onclick="dl({mode:'video',quality:'${f.height}',format_id:'${f.format_id||""}'})">${I[lang].download}</button></div>`).join("")||'<p class="mono">—</p>';
+ $("tabAudio").innerHTML=(d.audio_presets||[]).map(a=>`<div class="fmt"><span><b>MP3 ${a.quality} kbps</b> ${a.quality===320?'<span class="studio">Studio Quality</span>':""}</span><button onclick="dl({mode:'audio',quality:'${a.quality}',container:'mp3'})">${I[lang].download}</button></div>`).join("")
+  +["m4a","opus","wav"].map(c=>`<div class="fmt"><span><b>${c.toUpperCase()}</b></span><button onclick="dl({mode:'audio',container:'${c}'})">${I[lang].download}</button></div>`).join("");
+ $("tabSubs").innerHTML=(d.thumbnail?`<div class="fmt"><span>Thumbnail</span><a href="${d.thumbnail}" target="_blank"><button>${I[lang].download}</button></a></div>`:"")
+  +(d.subtitles||[]).slice(0,30).map(s=>`<div class="fmt"><span class="mono">${s}</span><button onclick="dl({mode:'subtitle',subtitle_lang:'${s}'})">SRT</button></div>`).join("");
+ if(d.is_playlist&&d.playlist_entries){$("tabVideo").innerHTML=d.playlist_entries.map(e=>`<div class="fmt"><span>${e.title||""} <span class="mono">${fmtDur(e.duration)}</span></span></div>`).join("");}}
+document.querySelectorAll(".tabs button").forEach(b=>b.onclick=()=>{
+ document.querySelectorAll(".tabs button").forEach(x=>x.classList.remove("active"));b.classList.add("active");
+ ["video","audio","subs"].forEach(t=>$("tab"+t[0].toUpperCase()+t.slice(1)).classList.toggle("hidden",t!==b.dataset.tab));});
+$("trimToggle").onchange=e=>$("trimBox").classList.toggle("hidden",!e.target.checked);
+function parseTime(v){const p=v.split(":").map(Number);return p.length===2?p[0]*60+p[1]:Number(v)||0;}
+window.dl=async(opts)=>{const body={url:$("url").value.trim(),...opts,mute_video:$("muteToggle").checked};
+ if($("trimToggle").checked)body.trim={start_seconds:parseTime($("trimStart").value),end_seconds:parseTime($("trimEnd").value)};
+ $("progressBox").classList.remove("hidden");$("dlLink").classList.add("hidden");
+ try{const{job_id}=await api("/api/v1/download",body);watch(job_id,$("stage"),$("bar"),$("dlLink"));}
+ catch(e){$("stage").textContent=e.message;$("stage").className="err";}};
+function watch(jobId,stageEl,barEl,linkEl){const es=new EventSource("/api/v1/jobs/"+jobId+"/events");
+ es.onmessage=ev=>{const d=JSON.parse(ev.data);stageEl.textContent=d.stage+" — "+(d.percent||0)+"%"+(d.speed?" · "+fmtSize(d.speed)+"/s":"");
+  if(barEl)barEl.value=d.percent||0;
+  if(d.status==="ready"){es.close();if(linkEl){linkEl.href=d.download_url;linkEl.classList.remove("hidden");linkEl.click();}}
+  if(d.status==="error"){es.close();stageEl.textContent=d.error_message||"Error";stageEl.className="err";}};
+ es.onerror=()=>es.close();}
+$("batchBtn").onclick=async()=>{const urls=$("batchUrls").value.split("\n").map(s=>s.trim()).filter(Boolean).slice(0,10);
+ try{const d=await api("/api/v1/batch",{urls,preset:$("batchPreset").value});
+  $("batchOut").innerHTML=d.jobs.map(j=>`<div>${j.url} — ${j.error?JSON.stringify(j.error):"job "+j.job_id.slice(0,8)}</div>`).join("");}
+ catch(e){$("batchOut").textContent=e.message;}};
+function saveHistory(d){let h=JSON.parse(localStorage.getItem("sf_history")||"[]");
+ h.unshift({title:d.title,url:d.webpage_url,platform:d.platform,at:Date.now()});
+ localStorage.setItem("sf_history",JSON.stringify(h.slice(0,20)));renderHistory();}
+function renderHistory(){const h=JSON.parse(localStorage.getItem("sf_history")||"[]");
+ $("historyList").innerHTML=h.map(x=>`<div class="fmt"><span>${x.title||x.url} <span class="mono">${x.platform||""}</span></span><button onclick="document.getElementById('url').value='${x.url}';window.scrollTo(0,0)">↺</button></div>`).join("")||'<p class="mono">—</p>';}
+$("historyBtn").onclick=()=>{$("historyBox").classList.toggle("hidden");renderHistory();};
+$("clearHistory").onclick=()=>{localStorage.removeItem("sf_history");renderHistory();};
+async function loadPlatforms(){const d=await(await fetch("/api/v1/platforms")).json();platforms=d.platforms;drawPlatforms("");}
+function drawPlatforms(q){$("platGrid").innerHTML=platforms.filter(p=>p.name.toLowerCase().includes(q.toLowerCase()))
+ .map(p=>`<div class="plat"><b>${p.name}</b><span>${p.features}</span></div>`).join("");}
+$("platSearch").oninput=e=>drawPlatforms(e.target.value);
+applyLang();loadPlatforms();renderHistory();
+const shared=new URLSearchParams(location.search).get("url");if(shared){$("url").value=shared;detect(shared);}
+</script>
+</body>
+</html>
